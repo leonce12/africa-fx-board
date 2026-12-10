@@ -557,13 +557,17 @@
       </div>`).join('');
     drawChart(c);
     if (!dialog.open) dialog.showModal();
-    if (location.hash.slice(1).toUpperCase() !== code) history.pushState(null, '', '#' + code);
+    if (location.hash.slice(1).toUpperCase() !== code) history.pushState({ detail: code }, '', '#' + code);
   }
 
   $('d-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
-    if (byCode[location.hash.slice(1).toUpperCase()]) history.replaceState(null, '', location.pathname + location.search);
+    // Drop the entry openDetail pushed so Back doesn't land on a duplicate of the board.
+    if (byCode[location.hash.slice(1).toUpperCase()]){
+      if (history.state && history.state.detail) history.back();
+      else history.replaceState(null, '', location.pathname + location.search);
+    }
     detailCode = null;
   });
   window.addEventListener('popstate', () => {
@@ -603,18 +607,25 @@
   // Highlight the nav link for the section in view.
   const navLinks = [...document.querySelectorAll('.site-nav a')];
   const sections = [...document.querySelectorAll('main section')];
-  let navLockUntil = 0;
+  // After a nav click, keep the clicked link active until the smooth scroll stops.
+  let navLocked = false, unlockTimer;
+  const unlockSoon = () => { clearTimeout(unlockTimer); unlockTimer = setTimeout(() => { navLocked = false; }, 200); };
   const setActive = id => navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
   navLinks.forEach(a => a.addEventListener('click', () => {
-    navLockUntil = Date.now() + 1000;
+    navLocked = true;
+    unlockSoon();
     setActive(a.getAttribute('href').slice(1));
   }));
   function updateNav(){
-    if (Date.now() < navLockUntil) return;
-    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (navLocked){ unlockSoon(); return; }
+    // The probe line sits 40% down the viewport, then slides to the bottom
+    // over the last screen of scrolling so short final sections still activate.
+    const vh = window.innerHeight;
+    const maxScroll = document.documentElement.scrollHeight - vh;
+    const t = Math.min(1, Math.max(0, (window.scrollY - (maxScroll - vh)) / vh));
+    const probe = vh * (0.4 + 0.6 * t) - 1;
     let current = sections[0];
-    sections.forEach(sec => { if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) current = sec; });
-    if (atBottom) current = sections[sections.length - 1];
+    sections.forEach(sec => { if (sec.getBoundingClientRect().top <= probe) current = sec; });
     setActive(current.id);
   }
   window.addEventListener('scroll', updateNav, { passive: true });
