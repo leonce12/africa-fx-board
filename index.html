@@ -510,7 +510,7 @@
     const area = `${x(0).toFixed(1)},${H - padB} ${line} ${x(hist.length - 1).toFixed(1)},${H - padB}`;
 
     $('d-chart').innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(c.code)} per ${base.toUpperCase()}, ${hist.length} days">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(c.code)} per ${base.toUpperCase()}, ${fmtDate(hist[0].date, { year: 'numeric' })} to ${fmtDate(hist[hist.length - 1].date, { year: 'numeric' })}">
         <line x1="0" x2="${W}" y1="${y(max)}" y2="${y(max)}" stroke="var(--border)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
         <line x1="0" x2="${W}" y1="${y(min)}" y2="${y(min)}" stroke="var(--border)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
         <polygon points="${area}" fill="${color}" opacity="0.08"/>
@@ -602,12 +602,24 @@
 
   // Highlight the nav link for the section in view.
   const navLinks = [...document.querySelectorAll('.site-nav a')];
-  const spy = new IntersectionObserver(entries => {
-    entries.forEach(en => {
-      if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
-    });
-  }, { rootMargin: '-40% 0px -55% 0px' });
-  document.querySelectorAll('main section').forEach(s => spy.observe(s));
+  const sections = [...document.querySelectorAll('main section')];
+  let navLockUntil = 0;
+  const setActive = id => navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+  navLinks.forEach(a => a.addEventListener('click', () => {
+    navLockUntil = Date.now() + 1000;
+    setActive(a.getAttribute('href').slice(1));
+  }));
+  function updateNav(){
+    if (Date.now() < navLockUntil) return;
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    let current = sections[0];
+    sections.forEach(sec => { if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) current = sec; });
+    if (atBottom) current = sections[sections.length - 1];
+    setActive(current.id);
+  }
+  window.addEventListener('scroll', updateNav, { passive: true });
+  window.addEventListener('resize', updateNav);
+  updateNav();
 
   /* Load */
   fetch('data/rates.json', { cache: 'no-store' })
