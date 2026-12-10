@@ -16,11 +16,14 @@ Exchange rates for many African currencies are scattered across bank sites and c
 
 ## Main features
 
-- Current rate for each currency against USD, EUR and GBP.
-- 24-hour percentage change and a 14-day sparkline per currency.
-- A "movers" strip showing the currencies strengthening and weakening most against the dollar.
-- Filter by country, currency name or code; sort A to Z, by biggest gainers or by biggest losers.
+- Current rate for each currency against USD, EUR or GBP (switch with one click).
+- 1-day and 30-day change in value, plus a 30-day sparkline per currency.
+- "Gained most today" and "Lost most today" lists.
+- Search by country, currency name or code; filter by region; sort by any column.
+- Select a currency for its rates in all three majors, inverse rates and a 30-day, 90-day or full history chart. Each currency has a shareable link (for example `#KES`).
+- A converter between any two currencies on the board, or USD, EUR and GBP.
 - Currencies shared by several countries (the CFA francs, for example) list every country that uses them.
+- Light and dark themes follow the system setting.
 
 ## Technology stack
 
